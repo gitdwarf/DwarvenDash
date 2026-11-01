@@ -1,0 +1,39 @@
+<theme name="forge">
+  <palette>
+    <color name="ember">#d98a3d</color>
+    <color name="steel">#7fa3a8</color>
+    <color name="sand">#c9b48a</color>
+    <color name="brick">#c76a5a</color>
+    <color name="tan">#b8a07a</color>
+  </palette>
+  <colors>
+    <background>
+      <start>#14110e</start>
+      <end>#14110e</end>
+    </background>
+    <texts>
+      <start>#ddd2c3</start>
+      <end>#8c7e6c</end>
+    </texts>
+    <panels>
+      <start>#1d1915</start>
+      <end>#1d1915</end>
+    </panels>
+    <panel-borders>
+      <start>#3a322a</start>
+      <end>#3a322a</end>
+    </panel-borders>
+    <controls>
+      <start>#29241f</start>
+      <end>#29241f</end>
+    </controls>
+    <up>
+      <start>#6fbf6f</start>
+      <end>#6fbf6f</end>
+    </up>
+    <down>
+      <start>#d1605f</start>
+      <end>#d1605f</end>
+    </down>
+  </colors>
+</theme>

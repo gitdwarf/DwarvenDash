@@ -1,0 +1,39 @@
+<theme name="lichen">
+  <palette>
+    <color name="green">#4f8f34</color>
+    <color name="blue">#2f6f8f</color>
+    <color name="ochre">#8f6f2f</color>
+    <color name="plum">#8f3f5f</color>
+    <color name="umber">#8f5f1f</color>
+  </palette>
+  <colors>
+    <background>
+      <start>#eef0e4</start>
+      <end>#eef0e4</end>
+    </background>
+    <texts>
+      <start>#2e3324</start>
+      <end>#6b715a</end>
+    </texts>
+    <panels>
+      <start>#e2e5d4</start>
+      <end>#e2e5d4</end>
+    </panels>
+    <panel-borders>
+      <start>#c7cbb3</start>
+      <end>#c7cbb3</end>
+    </panel-borders>
+    <controls>
+      <start>#eceee3</start>
+      <end>#eceee3</end>
+    </controls>
+    <up>
+      <start>#3f9f5f</start>
+      <end>#3f9f5f</end>
+    </up>
+    <down>
+      <start>#c0504f</start>
+      <end>#c0504f</end>
+    </down>
+  </colors>
+</theme>

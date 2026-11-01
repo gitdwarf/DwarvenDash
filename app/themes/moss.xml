@@ -1,0 +1,39 @@
+<theme name="moss">
+  <palette>
+    <color name="leaf">#7fbf5f</color>
+    <color name="sea">#5fa0bf</color>
+    <color name="straw">#bf9f5f</color>
+    <color name="rose">#bf5f7f</color>
+    <color name="amber">#bf8f3f</color>
+  </palette>
+  <colors>
+    <background>
+      <start>#12140f</start>
+      <end>#12140f</end>
+    </background>
+    <texts>
+      <start>#c9d1b8</start>
+      <end>#6f7a5e</end>
+    </texts>
+    <panels>
+      <start>#1b1e17</start>
+      <end>#1b1e17</end>
+    </panels>
+    <panel-borders>
+      <start>#2c2f26</start>
+      <end>#2c2f26</end>
+    </panel-borders>
+    <controls>
+      <start>#252921</start>
+      <end>#252921</end>
+    </controls>
+    <up>
+      <start>#6fbf6f</start>
+      <end>#6fbf6f</end>
+    </up>
+    <down>
+      <start>#d1605f</start>
+      <end>#d1605f</end>
+    </down>
+  </colors>
+</theme>

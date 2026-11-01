@@ -1,0 +1,13 @@
+[Unit]
+Description=DwarvenDash auth check helper
+After=network.target
+
+[Service]
+# Sign-in sessions last 24 hours. To change that, uncomment and restart:
+#Environment=DWARVENDASH_SESSION_HOURS=8
+ExecStart=/usr/bin/python3 /opt/dwarvendash/authcheck.py
+Restart=on-failure
+User=root
+
+[Install]
+WantedBy=multi-user.target

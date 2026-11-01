@@ -1,0 +1,39 @@
+<theme name="chalk">
+  <palette>
+    <color name="teal">#1f8a93</color>
+    <color name="blue">#4a6fa5</color>
+    <color name="ochre">#9a7b3f</color>
+    <color name="plum">#a8506a</color>
+    <color name="umber">#8a6f4a</color>
+  </palette>
+  <colors>
+    <background>
+      <start>#eef1f1</start>
+      <end>#eef1f1</end>
+    </background>
+    <texts>
+      <start>#23292b</start>
+      <end>#66747a</end>
+    </texts>
+    <panels>
+      <start>#e0e5e5</start>
+      <end>#e0e5e5</end>
+    </panels>
+    <panel-borders>
+      <start>#c3cbcb</start>
+      <end>#c3cbcb</end>
+    </panel-borders>
+    <controls>
+      <start>#ebeeee</start>
+      <end>#ebeeee</end>
+    </controls>
+    <up>
+      <start>#3f9f5f</start>
+      <end>#3f9f5f</end>
+    </up>
+    <down>
+      <start>#c0504f</start>
+      <end>#c0504f</end>
+    </down>
+  </colors>
+</theme>

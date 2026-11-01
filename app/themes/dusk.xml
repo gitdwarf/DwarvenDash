@@ -1,0 +1,39 @@
+<theme name="dusk">
+  <palette>
+    <color name="sky">#8fc3e8</color>
+    <color name="violet">#a79de0</color>
+    <color name="sand">#e0c48f</color>
+    <color name="rose">#e08fa6</color>
+    <color name="tan">#c9a97c</color>
+  </palette>
+  <colors>
+    <background>
+      <start>#1c2433</start>
+      <end>#0b0e14</end>
+    </background>
+    <texts>
+      <start>#d3dae6</start>
+      <end>#8794aa</end>
+    </texts>
+    <panels>
+      <start>#202a3b</start>
+      <end>#151b27</end>
+    </panels>
+    <panel-borders>
+      <start>#303b4f</start>
+      <end>#303b4f</end>
+    </panel-borders>
+    <controls>
+      <start>#2b3545</start>
+      <end>#202632</end>
+    </controls>
+    <up>
+      <start>#6fbf6f</start>
+      <end>#6fbf6f</end>
+    </up>
+    <down>
+      <start>#d1605f</start>
+      <end>#d1605f</end>
+    </down>
+  </colors>
+</theme>

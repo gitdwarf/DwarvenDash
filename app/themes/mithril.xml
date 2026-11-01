@@ -1,0 +1,39 @@
+<theme name="mithril">
+  <palette>
+    <color name="teal">#7fd1d6</color>
+    <color name="blue">#8aa4d6</color>
+    <color name="sand">#c9b48a</color>
+    <color name="rose">#d68a9e</color>
+    <color name="tan">#b8a07a</color>
+  </palette>
+  <colors>
+    <background>
+      <start>#101214</start>
+      <end>#101214</end>
+    </background>
+    <texts>
+      <start>#cfd6d9</start>
+      <end>#7d888d</end>
+    </texts>
+    <panels>
+      <start>#181b1e</start>
+      <end>#181b1e</end>
+    </panels>
+    <panel-borders>
+      <start>#2a2f33</start>
+      <end>#2a2f33</end>
+    </panel-borders>
+    <controls>
+      <start>#232629</start>
+      <end>#232629</end>
+    </controls>
+    <up>
+      <start>#6fbf6f</start>
+      <end>#6fbf6f</end>
+    </up>
+    <down>
+      <start>#d1605f</start>
+      <end>#d1605f</end>
+    </down>
+  </colors>
+</theme>

@@ -1,0 +1,1294 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-fill, var(--bg));
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: "DejaVu Sans Mono", "Consolas", monospace;
+  font-size: 13px;
+}
+
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+}
+
+/* The three kinds of panel (a display, a launcher group, the app list) are painted alike: the panel colour inside,
+   the border colour on the edge, each of them a top to bottom gradient when the theme says so. */
+.panel,
+.launcher-group,
+.available-apps {
+  background: var(--panel-bg-fill, var(--panel-bg)) padding-box, var(--border-fill, var(--border)) border-box;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.panel {
+  grid-column: span 12;
+  min-width: 0;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The body takes the room the row gives the panel. Bars and charts sit in the middle of it, the views that
+   line their parts up across a row (numbers, gauges) start at the top. */
+.panel-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.panel[data-view="number"] .panel-body,
+.panel[data-view="gauge"] .panel-body,
+.panel[data-view="ring"] .panel-body,
+.panel[data-view="steps"] .panel-body {
+  justify-content: flex-start;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.panel-label {
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  font-size: 11px;
+}
+
+.panel-val {
+  font-weight: bold;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+
+/* Rows stack, one per line. With a handful or more (cores, sensors) they flow across the panel instead. */
+.bars-view {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px 18px;
+}
+
+/* --across is how many the panel's size would like, but a cell is never narrower than 240px (a name, a
+   track and a reading need that much, so a half panel of sensors is two across, not three crushed ones) nor wider than the panel. */
+.bars-view.across {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, calc((100% - 18px * (var(--across, 1) - 1)) / var(--across, 1)))), 1fr));
+}
+
+/* One row: name, bar, reading. The name column is as wide as the longest name (set by the view). */
+.disk-row {
+  display: grid;
+  grid-template-columns: min(var(--label-w, 70px), 40%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.disk-label {
+  max-width: 40cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.disk-track {
+  flex: 1;
+  height: 10px;
+  background: var(--track-bg);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.disk-fill {
+  height: 100%;
+  background: var(--chrome);
+}
+
+.disk-percent {
+  min-width: 56px;
+  max-width: 60cqw;
+  text-align: right;
+  font-size: 11px;
+}
+
+.launcher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.launcher-group {
+  padding: 6px;
+}
+
+.launcher-group-title {
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.launcher-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.launcher-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  background: var(--input-bg-fill, var(--input-bg));
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 5px 10px;
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.launcher-links a:hover {
+  background: var(--input-bg-hover-fill, var(--input-bg-hover));
+  border-color: var(--chrome);
+}
+
+.launcher-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.modify-toggle,
+.logout-button {
+  background: var(--bg);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.modify-toggle:hover,
+.logout-button:hover {
+  color: var(--text);
+  border-color: var(--chrome);
+}
+
+.seg {
+  display: flex;
+  gap: 2px;
+}
+
+.seg-btn {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.seg-btn:hover {
+  color: var(--text);
+  border-color: var(--chrome);
+}
+
+.seg-btn.active {
+  color: var(--bg);
+  background: var(--chrome);
+  border-color: var(--chrome);
+}
+
+.launcher-link-item {
+  display: flex;
+  align-items: stretch;
+}
+
+.launcher-link-item.modify {
+  cursor: grab;
+}
+
+.launcher-link-item.dragging {
+  opacity: 0.4;
+}
+
+.launcher-link-remove {
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--bad);
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 3px 3px 0;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.launcher-link-remove:hover {
+  background: var(--bad);
+  color: var(--bg);
+}
+
+.launcher-link-item a:not(:last-child) {
+  border-radius: 3px 0 0 3px;
+}
+
+.available-apps {
+  padding: 6px;
+}
+
+.available-apps-title {
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.available-apps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel.modify {
+  cursor: grab;
+  border-color: var(--chrome);
+}
+
+.panel.dragging {
+  opacity: 0.4;
+}
+
+.panel-remove {
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--bad);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.panel-remove:hover {
+  background: var(--bad);
+  color: var(--bg);
+}
+
+.available-app-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 6px;
+  background: var(--input-bg-fill, var(--input-bg));
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.available-app-row button {
+  background: var(--chrome);
+  color: var(--bg);
+  border: none;
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.available-app-row button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.add-bookmark-row {
+  display: flex;
+  gap: 6px;
+}
+
+.add-bookmark-row input {
+  min-width: 0;
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.add-bookmark-title {
+  flex: 0 0 30%;
+}
+
+.add-bookmark-url {
+  flex: 1;
+}
+
+.add-bookmark-row button {
+  background: var(--chrome);
+  color: var(--bg);
+  border: none;
+  border-radius: 3px;
+  padding: 3px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.add-bookmark-row button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Panel widths, as columns of 12. Narrow screens always stack full width. */
+.panel[data-size="6"] { grid-column: span 6; }
+.panel[data-size="4"] { grid-column: span 4; }
+.panel[data-size="3"] { grid-column: span 3; }
+
+/* How many displays, readings or numbers sit across a panel: full 4, half 3, third 2, quarter 1.
+   Gauges, strips, the reading tables, the many-row bars and the numbers all read this one value. */
+.panel { --across: 4; }
+.panel[data-size="6"] { --across: 3; }
+.panel[data-size="4"] { --across: 2; }
+.panel[data-size="3"] { --across: 1; }
+
+/* The panels section may be a column, so narrow means the section, not the window. */
+#sec-panels { container-type: inline-size; }
+@container (max-width: 600px) {
+  .panel[data-size] { grid-column: span 12; --across: 2; }
+}
+
+.panel-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-left: auto;
+  align-items: center;
+  gap: 3px;
+}
+
+.panel-controls select,
+.sweep-order,
+.panel-merge,
+.panel-total,
+.panel-part {
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-size: 11px;
+  padding: 0 3px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.panel-merge.on,
+.panel-total.on,
+.panel-part.on {
+  border-color: var(--chrome);
+  color: var(--chrome);
+}
+
+.panel-items {
+  position: relative;
+  font-size: 11px;
+}
+
+.panel-items summary {
+  cursor: pointer;
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 3px;
+  line-height: 1.4;
+}
+
+.panel-items-menu {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  max-height: 260px;
+  overflow-y: auto;
+  min-width: 160px;
+  padding: 4px 6px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.panel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel-item-rename {
+  font: inherit;
+  font-size: 10px;
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.panel-item-name {
+  font: inherit;
+  width: 14em;
+  color: var(--text);
+  background: var(--input-bg-fill, var(--input-bg));
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.panel-part:disabled {
+  cursor: default;
+}
+
+/* Gauges and numbers scale with the panel but keep their shape. */
+.gauge-view {
+  text-align: center;
+}
+
+.gauge-svg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  height: auto;
+}
+
+.gauge-arc {
+  fill: none;
+  stroke: var(--track-bg);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.gauge-zone {
+  fill: none;
+  stroke-width: 12;
+}
+
+.gauge-needle {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.gauge-hub {
+  fill: var(--text-dim);
+}
+
+.ring-view {
+  text-align: center;
+}
+
+/* As tall as the gauge at its largest: the gauge is 320 wide at 200:112, the ring 204 wide at 200:176. */
+.ring-svg {
+  display: block;
+  width: 100%;
+  max-width: 204px;
+  margin: 0 auto;
+  height: auto;
+}
+
+.ring-seg {
+  fill: var(--track-bg);
+  stroke: var(--border);
+  stroke-width: 0.5;
+}
+
+.led-on {
+  fill: var(--led, var(--text));
+}
+
+.led-off {
+  fill: var(--led, var(--text));
+  opacity: 0.08;
+}
+
+.led-line {
+  stroke: var(--led, var(--text));
+  stroke-width: 3;
+}
+
+.led-text {
+  fill: var(--led, var(--text));
+  font: bold 22px monospace;
+  text-anchor: middle;
+}
+
+.ring-label {
+  fill: var(--text-dim);
+  font-size: 12px;
+  text-anchor: middle;
+}
+
+.steps-view {
+  text-align: center;
+}
+
+.steps-svg {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  margin: 0 auto;
+  height: auto;
+}
+
+.steps-bar {
+  fill: var(--track-bg);
+  stroke: var(--border);
+  stroke-width: 0.5;
+}
+
+.steps-label {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.panel.sweep-nocolour .steps-bar.on {
+  fill: var(--text-dim) !important;
+}
+
+/* Keeps the tables' margins inside, so a panel with one display and a panel with several start alike. */
+.framed-view {
+  display: grid;
+  /* Header text at the top, under-text at the bottom, each as tall as it needs, and the dial in the band between them,
+     centred in it. (Two equal outer rows would each take the taller text's height and push a dial that has a long
+     reading under it that far down from its own header text.) Panels in a row give each text one height
+     (alignTops), so their bands start and end together and their dials share one centre line. */
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  /* Its width is the cell's, so the narrow-cell rules below hold for a merged display too, not only for one in a
+     split cell. */
+  container-type: inline-size;
+  min-width: 0;
+}
+
+/* Header text sits at the top, under-text at the bottom, and the dial or chart is centred on the line between
+   them. Panels in a row are the same height and their tables are the same height, so the centres line up. */
+.framed-view > :not(.detail-table) {
+  grid-row: 2;
+  align-self: center;
+}
+
+.framed-view > .detail-top {
+  grid-row: 1;
+  align-self: start;
+}
+
+.framed-view > .detail-bottom {
+  grid-row: 3;
+  align-self: end;
+}
+
+/* Label on the left, value on the right, the pair centred. Used above and below a dial or chart. */
+.detail-table {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, max-content);
+  justify-content: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  max-width: 100%;
+  margin: 2px auto;
+  font-size: 12px;
+  /* Made as tall as its neighbours' (alignTops), its rows stay together at the edge nearest the dial and the
+     spare height goes to the far side, not between the label and its reading. */
+  align-content: start;
+}
+
+.framed-view > .detail-top.detail-table {
+  align-content: end;
+}
+
+.detail-row {
+  display: contents;
+}
+
+/* How many cells across: the panel's number, or fewer when there are fewer cells (--n, set by the view). */
+.split-view, .number-view, .detail-table {
+  --cols: min(var(--across, 1), var(--n, 99));
+}
+
+/* Side by side: core0 | core1 | core2, wrapping when the panel is narrow. */
+.detail-table.across {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--cell-min, 0px), calc((100% - 10px * (var(--cols) - 1)) / var(--cols)))), 1fr));
+  column-gap: 10px;
+}
+
+/* A name and its reading: side by side when they fit, the reading under the name (indented past the dot) when
+   they do not. The reading is lines of units that break only at " / " (see setReading). */
+.detail-table.across .detail-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  column-gap: 8px;
+  min-width: 0;
+}
+
+.detail-table.across .detail-label {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.detail-table.across .detail-val {
+  flex: 1 1 auto;
+  text-align: left;
+  min-width: 0;
+}
+
+.detail-table.across .has-dot .detail-val {
+  padding-left: 12px;
+}
+
+.reading-unit {
+  white-space: nowrap;
+}
+
+/* The dot stays whole, a long name is cut with an ellipsis rather than pushed out of the panel. */
+.detail-label {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  color: var(--text-dim);
+  text-align: left;
+}
+
+.detail-label .detail-dot {
+  flex: none;
+}
+
+.detail-label .detail-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-label::after {
+  content: ":";
+}
+
+.detail-val {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.detail-top .detail-val {
+  color: var(--text-dim);
+}
+
+.detail-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+/* One series on its own: name and total on a line, the bar or number, then the reading. */
+.detail-block {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.detail-head .detail-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-head .detail-total {
+  flex: none;
+}
+
+.detail-head .detail-name::after {
+  content: ":";
+}
+
+.detail-reading {
+  text-align: center;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.number-view .detail-block {
+  padding: 4px 10px;
+  text-align: center;
+}
+
+/* Separate: one small display per series, as many across as fit. */
+.split-view {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  flex: 1;
+}
+
+.split-cell {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  flex: 0 0 max(var(--cell-min, 0px), calc((100% - (var(--cols) - 1) * 10px) / var(--cols)));
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* In a narrow cell the label sits above its reading, so a long reading has the width to wrap on words. */
+@container (max-width: 230px) {
+  .detail-table:not(.across) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .detail-table:not(.across) .detail-val {
+    text-align: center;
+    margin-bottom: 2px;
+  }
+
+  .detail-table:not(.across) .detail-label {
+    text-align: center;
+  }
+}
+
+/* A chart in a track's place: the same height as a bar row would want, on the same track colour. */
+.chart-track {
+  height: 34px;
+  background: var(--track-bg);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.chart-track canvas {
+  height: 100%;
+}
+
+.stack-tracks .chart-track {
+  height: 40px;
+}
+
+/* Merged bars: the bars stacked, a small gap between. */
+.stack-tracks {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0;
+}
+
+/* A table of cells, --across to a row. Each cell is a fixed share of the width, so a number never
+   moves the others about as it changes; the big figure sizes itself to its own cell. */
+.number-view {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+}
+
+/* Head at the top, the number centred, the reading at the bottom, as the dials do. */
+.number-view > * {
+  display: flex;
+  flex-direction: column;
+}
+
+.number-view .num-big {
+  margin-block: auto;
+}
+
+.number-view > * {
+  flex: 0 0 max(var(--cell-min, 0px), calc((100% - (var(--cols) - 1) * 8px) / var(--cols)));
+  max-width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  padding: 4px 6px;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.number-view > :not(:only-child) {
+  border-color: var(--border);
+}
+
+.num-big {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 16cqw, 56px);
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.num-label {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.facts-view {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 12px;
+  font-size: 12px;
+}
+
+.fact-row {
+  display: contents;
+}
+
+.fact-label {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.fact-text {
+  overflow-wrap: anywhere;
+}
+
+.link-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  object-fit: contain;
+}
+
+.link-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.link-icon-tile::before {
+  content: attr(data-letter);
+}
+
+/* The lamp's own cell, joined to the app's button like the remove cross is. */
+.status-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  background: var(--input-bg-fill, var(--input-bg));
+  border: 1px solid var(--border);
+  border-left: none;
+  border-radius: 0 3px 3px 0;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.status-cell:hover {
+  background: var(--input-bg-hover-fill, var(--input-bg-hover));
+}
+
+.launcher-link-item .status-cell:not(:last-child) {
+  border-radius: 0;
+}
+
+.status-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--track-bg);
+}
+
+.status-dot.up { background: var(--ok-fill, var(--ok)); }
+.status-dot.down { background: var(--bad-fill, var(--bad)); }
+
+/* The letter version: U or D in place of the lamp, for anyone who cannot tell red from green. */
+.status-dot.letter {
+  width: auto;
+  min-width: 1ch;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* The title bar: who this is and its version on the left, the machine in the
+   middle (an option), Modify and Log out on the right. The modify-mode
+   controls get a row of their own beneath. */
+.brand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+  min-height: 28px;
+}
+
+.brand-id {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand-version {
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+/* The middle column of the bar grid keeps it centred on the bar (not on the
+   leftover gap); titlebar.js sizes it to fill the space between the sides,
+   and the bar grows to the height of the name. */
+.brand-host {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: nowrap;
+  text-align: center;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1;
+  letter-spacing: 0.25em;
+  padding-left: 0.25em; /* balances the space after the last letter */
+  text-transform: uppercase;
+}
+
+.brand-host:empty { display: none; }
+
+.brand-actions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#brand-tools {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#brand-tools:empty { display: none; }
+
+@media (max-width: 640px) {
+  .brand { grid-template-columns: minmax(0, 1fr) auto; }
+  .brand-actions { grid-column: 2; }
+  .brand-host { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.brand-track { stroke: var(--track-bg); }
+.brand-lit { stroke: var(--chrome); }
+.brand-needle { stroke: var(--text); stroke-width: 3; }
+.brand-anvil { fill: var(--text); stroke: none; }
+
+.brand-name {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+
+/* Layout: three sections, stacked or side by side, in the saved order
+   (each section's CSS order is set from layout.js). */
+#sections {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dash[data-mode="columns"] { max-width: 1400px; }
+.dash[data-mode="columns"] #sections {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dash[data-mode="columns"] .sec { flex: 0 0 230px; }
+.dash[data-mode="columns"] #sec-panels { flex: 1 1 0; }
+
+/* Too narrow for side by side: stack, same order. */
+@media (max-width: 900px) {
+  .dash[data-mode="columns"] #sections { flex-direction: column; align-items: stretch; }
+  .dash[data-mode="columns"] .sec { flex: 0 0 auto; }
+}
+
+/* List style: one link per line, the whole line clickable. */
+.sec[data-list="list"] .launcher-links {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.sec[data-list="list"] .launcher-link-item a { flex: 1; min-width: 0; }
+
+/* Modify-mode controls at the top of each section. */
+.sec-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.sec-tools:empty { display: none; }
+.sec-tools .sec-name { margin-right: auto; }
+.sec-move {
+  background: var(--input-bg-fill, var(--input-bg));
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.sec-move:hover:not(:disabled) { color: var(--text); border-color: var(--chrome); }
+.sec-move:disabled { opacity: 0.35; cursor: default; }
+
+.status-toggle,
+.hostname-toggle,
+.sweep-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+/* Startup sweep stages. The panel gains these classes while it wakes up, and loses them one by one. */
+.panel.sweep-noheader .detail-top,
+.panel.sweep-noheader .detail-head,
+.panel.sweep-nofooter .detail-bottom,
+.panel.sweep-nofooter .detail-reading {
+  opacity: 0;
+}
+
+.detail-top,
+.detail-head,
+.detail-bottom,
+.detail-reading,
+.gauge-zone {
+  transition: opacity 0.25s;
+}
+
+.panel.sweep-nocolour .gauge-zone {
+  opacity: 0;
+}
+
+.panel.sweep-nocolour .led-on,
+.panel.sweep-nocolour .led-text {
+  fill: var(--text) !important;
+}
+
+.panel.sweep-nocolour .led-line {
+  stroke: var(--text) !important;
+}
+
+.panel.sweep-nocolour .ring-seg.on {
+  fill: var(--text-dim) !important;
+}
+
+.panel.sweep-nocolour .fc-half {
+  background: var(--track-bg) !important;
+}
+
+.panel.sweep-nocolour .flip-row {
+  color: var(--text) !important;
+}
+
+/* The dot matrix is painted, so its colour is taken out of the picture, and put back the same way. */
+.dots-canvas {
+  transition: filter 0.25s;
+}
+
+.panel.sweep-nocolour .dots-canvas {
+  filter: grayscale(1);
+}
+
+.panel.sweep-nocolour .gauge-needle {
+  stroke: var(--text-dim);
+}
+
+.panel.sweep-nocolour .num-big {
+  color: var(--text-dim) !important;
+}
+
+.panel.sweep-nocolour .disk-fill,
+.panel.sweep-nocolour .detail-dot {
+  background: var(--text-dim) !important;
+}
+
+/* Flip displays: a row of cells, the size set by how many characters there are across the width. */
+.flip-view {
+  container-type: inline-size;
+  text-align: center;
+}
+
+.flip-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.06em;
+  font-family: var(--mono, monospace);
+  font-weight: bold;
+  font-size: clamp(16px, calc(100cqw / (var(--n, 4) * 0.85 + 0.6)), 56px);
+  color: var(--flip-ink, var(--text));
+}
+
+.flip-name {
+  font-size: clamp(9px, calc(100cqw / (var(--n, 4) * 0.85 + 2.5)), 15px);
+  margin-top: 4px;
+}
+
+.flip-label {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.flip-cell {
+  position: relative;
+  --cell-h: 1.08em;
+  width: 0.72em;
+  height: var(--cell-h);
+  perspective: 3em;
+}
+
+.flip-board .flip-cell {
+  --cell-h: 1em;
+  width: 0.62em;
+}
+
+.fc-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  background: var(--flip-face, var(--track-bg));
+  border: 1px solid var(--border);
+  backface-visibility: hidden;
+}
+
+.fc-half span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--cell-h);
+  line-height: var(--cell-h);
+  text-align: center;
+}
+
+.flip-cell .fc-top, .flip-cell .fc-flap-top { top: 0; border-radius: 0.12em 0.12em 0 0; border-bottom-width: 0.5px; }
+.flip-cell .fc-bottom, .flip-cell .fc-flap-bottom { bottom: 0; border-radius: 0 0 0.12em 0.12em; border-top-width: 0.5px; }
+.fc-top span, .fc-flap-top span { top: 0; }
+.fc-bottom span, .fc-flap-bottom span { bottom: 0; }
+
+.fc-flap-top, .fc-flap-bottom {
+  visibility: hidden;
+  z-index: 2;
+}
+
+.fc-flap-top { transform-origin: bottom; }
+.fc-flap-bottom { transform-origin: top; transform: rotateX(90deg); }
+
+.flip-cell.flipping .fc-flap-top {
+  visibility: visible;
+  animation: flip-down calc(var(--flip-ms, 260ms) / 2) ease-in both;
+}
+
+.flip-cell.flipping .fc-flap-bottom {
+  visibility: visible;
+  animation: flip-up calc(var(--flip-ms, 260ms) / 2) ease-out calc(var(--flip-ms, 260ms) / 2) both;
+}
+
+@keyframes flip-down { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+@keyframes flip-up { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+
+/* Dot matrix display: a canvas of dots, drawn by dots.js, centred in its cell. */
+.dots-view {
+  text-align: center;
+}
+
+.dots-canvas {
+  display: block;
+  margin: 0 auto;
+  border-radius: 4px;
+}

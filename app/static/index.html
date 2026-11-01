@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DwarvenDash</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css" id="theme-css">
+</head>
+<body>
+
+<div class="dash" id="dash">
+
+  <header class="brand">
+    <div class="brand-id">
+      <svg class="brand-mark" viewBox="8 8 48 48" aria-hidden="true">
+        <path class="brand-track" d="M32 12 A16 16 0 0 1 48 28"/>
+        <path class="brand-lit" d="M16 28 A16 16 0 0 1 32 12"/>
+        <path class="brand-needle" d="M32 28 L41 19"/>
+        <path class="brand-anvil" d="M10 36 H54 L50 42 H42 L44 50 H48 V54 H16 V50 H20 L22 42 H14 Z"/>
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">DWARVENDASH</span>
+        <span class="brand-version" id="version"></span>
+      </div>
+    </div>
+    <div class="brand-host" id="brand-host"></div>
+    <div class="brand-actions">
+      <button id="launcher-modify-toggle" class="modify-toggle" type="button">Modify</button>
+      <button id="logout-button" class="logout-button" type="button" title="End this login">Log out</button>
+    </div>
+    <div id="brand-tools"></div>
+  </header>
+
+  <div id="sections">
+
+    <div class="sec" id="sec-panels">
+      <div class="sec-tools" id="tools-panels"></div>
+      <section class="meters" id="meters">
+        <!-- populated from config.json's "panels" list, in order -->
+      </section>
+      <section class="available-apps" id="available-panels">
+        <!-- panels that have been removed and can be added back, modify-mode only -->
+      </section>
+    </div>
+
+    <div class="sec" id="sec-apps">
+      <div class="sec-tools" id="tools-apps"></div>
+      <section class="launcher" id="launcher">
+        <!-- populated from config.json -->
+      </section>
+      <section class="available-apps" id="available-apps">
+        <!-- populated from /available-apps, apps an admin has made available
+             that this user hasn't added yet -->
+      </section>
+    </div>
+
+    <div class="sec" id="sec-bookmarks">
+      <div class="sec-tools" id="tools-bookmarks"></div>
+      <section class="launcher" id="launcher-bookmarks">
+        <!-- the Bookmarks group -->
+      </section>
+      <section class="available-apps" id="add-bookmark">
+        <!-- free-form URL bookmarks, no backing process, modify-mode only -->
+      </section>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="layout.js"></script>
+<script src="titlebar.js"></script>
+<script src="icons.js"></script>
+<script src="status.js"></script>
+<script src="spelling.js"></script>
+<script src="scale.js"></script>
+<script src="flip.js"></script>
+<script src="dots.js"></script>
+<script src="widgets.js"></script>
+<script src="metrics.js"></script>
+<script src="sweep.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

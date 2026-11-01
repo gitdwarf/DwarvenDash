@@ -1,0 +1,13 @@
+[Unit]
+Description=DwarvenDash
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/dwarvendash/server.py
+WorkingDirectory=/opt/dwarvendash
+Environment=DWARVENDASH_HOST=127.0.0.1
+Restart=on-failure
+User=dwarvendash-svc
+
+[Install]
+WantedBy=multi-user.target

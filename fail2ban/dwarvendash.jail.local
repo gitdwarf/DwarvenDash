@@ -1,0 +1,17 @@
+# fail2ban jail for DwarvenDash.
+# Install: copy to /etc/fail2ban/jail.d/dwarvendash.local, then
+#   fail2ban-client reload
+#
+# Five failed logins within ten minutes bans that address for an hour.
+# Adjust to taste. If nginx sits behind another proxy, the address nginx
+# sees is the proxy's, and nginx needs the realip module set up first, or
+# this would ban the proxy.
+
+[dwarvendash]
+enabled  = true
+port     = http,https
+filter   = dwarvendash
+logpath  = /var/log/nginx/dwarvendash-authfail.log
+maxretry = 5
+findtime = 10m
+bantime  = 1h
