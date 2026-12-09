@@ -2,7 +2,7 @@
 
 ## Tests
 
-The tests are a separate download, `dwarvendash-tests-VERSION.zip`, unpacked into the source directory to give it a `tests/` directory. `tests/README.md` inside it covers running them, what each module checks and what it needs. Every browser page must finish with zero console errors, and layout work should be checked by looking at the screenshots as well as the assertions.
+The tests live in their own repository, [DwarvenDash-TestSuite](https://github.com/gitdwarf/DwarvenDash-TestSuite), cloned into the source directory as `tests/`. `tests/README.md` inside it covers running them, what each module checks and what it needs. Every browser page must finish with zero console errors, and layout work should be checked by looking at the screenshots as well as the assertions.
 
 A new feature gets a new `test_<name>.py` (checks only, helpers live in `dd_harness.py`) and one entry in the `MODULES` list in `run.py`. The suite believes credentials, not headers, like the server, so every request it makes carries a Basic `Authorization` header (`h.auth_header`, `h.request`), answered by a stand-in for the PAM helper.
 

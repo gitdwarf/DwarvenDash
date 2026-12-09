@@ -32,7 +32,7 @@ app/                        -> copy entire contents to /opt/dwarvendash/
   stats.py                     /proc readers, statvfs and /sys/class/net, no psutil, no deps
   hostinfo.py                  host facts, CPU frequency, temperatures, fans, battery
   gpu.py                       GPU load, memory and temperature: NVIDIA through
-                                 nvidia-smi, AMD from sysfs; every reader returns
+                                 nvidia-smi, AMD and Intel (i915) from sysfs; every reader returns
                                  nothing when the machine cannot report it
   themes.py                    reads the theme XML files, builds the CSS variables
   appstatus.py                 the app status dots: is each instance accepting connections
@@ -134,7 +134,7 @@ fail2ban/                       filter and jail for failed logins
 install.sh                      installer and admin commands
 LICENSE
 
-(tests are a separate download, see DEVELOPMENT.md)
+(tests are a separate repository, see DEVELOPMENT.md)
 docs/                       this documentation
 CHANGELOG.md                what changed in each version
 ```

@@ -22,6 +22,11 @@ NGINX_DIR="${DWARVENDASH_NGINX_DIR:-/etc/nginx}"
 # Set by --install-deps and --edit-nginx-conf: do these without asking, for installs with no terminal.
 INSTALL_DEPS=0
 EDIT_NGINX_CONF=0
+# Set by --allow-selinux: let nginx reach DwarvenDash on an SELinux system without asking.
+ALLOW_SELINUX=0
+# Where the installer keeps what it needs to put back on uninstall (removed with the rest of /etc/dwarvendash).
+STATE_DIR="${ROOT_DIR}/etc/dwarvendash"
+SELINUX_BOOL="httpd_can_network_connect"
 
 LAST_STEP="starting"
 EXPLAINED=0
@@ -539,8 +544,19 @@ reload_nginx() {
     nginx -s reload 2>/dev/null
 }
 
+# One job: start nginx when it is not running, whichever way this system does it (a reload cannot: Fedora and RHEL
+# leave nginx stopped after installing it). Restart rather than start, so a running one that merely refused to
+# reload is covered too. Returns 1 when none of them worked.
+start_nginx() {
+    systemctl restart nginx 2>/dev/null && return 0
+    service nginx restart 2>/dev/null && return 0
+    [ -x /etc/rc.d/rc.nginx ] && /etc/rc.d/rc.nginx restart 2>/dev/null && return 0
+    return 1
+}
+
 # One job: check the nginx config as written and reload nginx. A bad config is reported and never reloaded,
-# and an nginx.conf this run edited goes back to what it was.
+# and an nginx.conf this run edited goes back to what it was. With the argument "start" (install, not uninstall),
+# an nginx that will not reload is started, since the dashboard is only reachable through it.
 validate_and_reload_nginx() {
     if ! command -v nginx >/dev/null 2>&1; then
         log "nginx not found on PATH, skipping validation and reload, do it manually."
@@ -550,9 +566,21 @@ validate_and_reload_nginx() {
     if nginx -t 2>&1; then
         log "Reloading nginx"
         if ! reload_nginx; then
-            log "Could not reload nginx (is it running?). Start or reload it yourself:"
+            if [ "${1:-}" = "start" ]; then
+                log "nginx would not reload, most likely because it is not running (Fedora and RHEL do not start"
+                log "it after installing it). Starting it"
+                if start_nginx; then
+                    log "nginx is running now"
+                    if command -v systemctl >/dev/null 2>&1 && ! systemctl is-enabled --quiet nginx 2>/dev/null; then
+                        log "It was not set to start at boot, so after a reboot the dashboard is gone until you run:"
+                        log "  sudo systemctl enable nginx"
+                    fi
+                    return 0
+                fi
+            fi
+            log "Could not reload or start nginx. Start it yourself:"
+            log "  sudo systemctl restart nginx       # systemd"
             log "  sudo /etc/rc.d/rc.nginx restart    # Slackware"
-            log "  sudo systemctl reload nginx        # systemd"
         fi
         return 0
     fi
@@ -566,6 +594,67 @@ validate_and_reload_nginx() {
     log "  sudo nginx -t && sudo systemctl reload nginx"
     log "(this does not affect group membership or the account setup"
     log "above, those already succeeded regardless of this)"
+}
+
+# One job: say whether SELinux is enforcing on this machine. No getenforce means no SELinux (Debian, Slackware, Arch).
+selinux_enforcing() {
+    command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null)" = "Enforcing" ]
+}
+
+# One job: say whether SELinux already lets nginx connect to the local ports DwarvenDash listens on.
+selinux_proxy_allowed() {
+    getsebool "${SELINUX_BOOL}" 2>/dev/null | grep -q -- '--> on'
+}
+
+# One job: on an enforcing SELinux system (Fedora, RHEL, Rocky, Alma), let nginx connect to DwarvenDash's local
+# ports. SELinux refuses that by default, and nginx then answers every request with a 500 because the sign-in
+# check it makes first (to 127.0.0.1:8091) is denied. It is a system-wide policy change, so it is asked about
+# (or given with --allow-selinux), and a marker is kept so uninstall turns it off again only if this run turned it on.
+allow_selinux_proxy() {
+    selinux_enforcing || return 0
+    if selinux_proxy_allowed; then
+        log "SELinux is enforcing and already lets nginx connect to local ports (${SELINUX_BOOL})"
+        return 0
+    fi
+    COMMAND="setsebool -P ${SELINUX_BOOL} on"
+    log "SELinux is enforcing, and it stops nginx connecting to DwarvenDash's local ports"
+    log "(without this, every page is a 500 error). The fix is one setting: ${SELINUX_BOOL}."
+    if ! command -v setsebool >/dev/null 2>&1; then
+        log "setsebool was not found (policycoreutils). Install it and run: ${COMMAND}"
+        return 0
+    fi
+    if [ "${ALLOW_SELINUX}" != "1" ]; then
+        if [ ! -t 0 ]; then
+            log "No interactive terminal available, not changing SELinux. Run this yourself"
+            log "(or re-run with --allow-selinux): ${COMMAND}"
+            return 0
+        fi
+        printf "Turn on %s now (system-wide, kept across reboots)? [Y/n]: " "${SELINUX_BOOL}"
+        read -r ANSWER
+        case "${ANSWER}" in
+            n|N) log "Not changed. Until you run: ${COMMAND}"; log "nginx cannot reach DwarvenDash."; return 0 ;;
+        esac
+    fi
+    if ${COMMAND}; then
+        mkdir -p "${STATE_DIR}"
+        : > "${STATE_DIR}/selinux-proxy-enabled"
+        log "SELinux now lets nginx connect to local ports (${SELINUX_BOOL} on)"
+    else
+        log "Could not set it. Run this yourself: ${COMMAND}"
+    fi
+}
+
+# One job: before DwarvenDash's site config replaces the one that was in place, keep a copy of that original,
+# once, so uninstall can put back exactly what the system had. Nothing is kept when there was nothing there, when
+# it is already DwarvenDash's own, or when a copy is already held (a re-run must not replace the real original
+# with DwarvenDash's own file).
+save_original_default() {
+    [ -s "${NGINX_TARGET}" ] || return 0
+    grep -q "DwarvenDash nginx site config" "${NGINX_TARGET}" 2>/dev/null && return 0
+    [ -f "${STATE_DIR}/original-default" ] && return 0
+    mkdir -p "${STATE_DIR}"
+    cp -p "${NGINX_TARGET}" "${STATE_DIR}/original-default"
+    log "Keeping a copy of the original ${NGINX_TARGET}, so uninstall can put it back"
 }
 
 install_nginx_config() {
@@ -696,13 +785,14 @@ install_nginx_config() {
         cp "${NGINX_TARGET}" "${BACKUP}"
     fi
 
+    save_original_default
     log "Installing nginx config for: ${EFFECTIVE_DOMAIN}"
     render_template "${TEMPLATE}" "${NGINX_TARGET}"
 
     if [ "${NGINX_LAYOUT}" = "conf.d" ]; then
         ensure_conf_d_included
     fi
-    validate_and_reload_nginx
+    validate_and_reload_nginx start
 }
 
 # One job: the reminder that nobody can log in yet. It is the very last thing the installer prints, so it cannot
@@ -769,9 +859,11 @@ UNINSTALL_PLAN="Uninstalling DwarvenDash will:
   1. take every account out of the '${GROUP_NAME}' group
   2. run cleanup, which stops every user's app instances and removes their routing, ACLs and launcher buttons
   3. stop and remove both DwarvenDash services (and their rc.local lines on sysvinit)
-  4. remove ${INSTALL_DIR}, /etc/dwarvendash, /etc/pam.d/${GROUP_NAME} and the log files
-  5. put the default nginx site and its welcome page back (over HTTPS too if DwarvenDash was) and remove DwarvenDash's nginx files
-  6. delete the '${SERVICE_ACCOUNT}' account and the '${GROUP_NAME}' group
+  4. turn ${SELINUX_BOOL} off again, only if the installer turned it on (SELinux systems)
+  5. put the default nginx site back as it was before DwarvenDash (or a plain one with its welcome page, if that
+     copy is gone) and remove DwarvenDash's nginx files
+  6. remove ${INSTALL_DIR}, /etc/dwarvendash, /etc/pam.d/${GROUP_NAME} and the log files
+  7. delete the '${SERVICE_ACCOUNT}' account and the '${GROUP_NAME}' group
 Never touched: home directories, each person's ~/.config/dwarvendash, bookmarks, fail2ban files you copied in,
 and any edit this installer made to nginx.conf."
 
@@ -830,6 +922,16 @@ uninstall_services() {
 }
 
 # One job: remove the files the installer copied outside nginx.
+# One job: turn the SELinux setting back off, but only when the installer was the one that turned it on.
+uninstall_selinux() {
+    [ -f "${STATE_DIR}/selinux-proxy-enabled" ] || return 0
+    if command -v setsebool >/dev/null 2>&1 && setsebool -P "${SELINUX_BOOL}" off; then
+        log "SELinux setting ${SELINUX_BOOL} turned off again (the installer had turned it on)"
+    else
+        log "Could not turn ${SELINUX_BOOL} off. To do it yourself: setsebool -P ${SELINUX_BOOL} off"
+    fi
+}
+
 uninstall_files() {
     log "Removing ${INSTALL_DIR}, /etc/dwarvendash, the PAM file and the logs"
     rm -rf "${ROOT_DIR}${INSTALL_DIR}" "${ROOT_DIR}/etc/dwarvendash"
@@ -870,8 +972,9 @@ restore_welcome_page() {
     cp "${SCRIPT_DIR}/nginx/stock-index-reference.html" "${WWW_DIR}/index.nginx-debian.html"
 }
 
-# One job: undo the nginx side. A site config DwarvenDash wrote goes back to the default site that serves the
-# welcome page (Debian and Ubuntu), over HTTPS too if the DwarvenDash one was, or is removed (conf.d layouts).
+# One job: undo the nginx side. A site config DwarvenDash wrote goes back to the default site that was there before
+# (Debian and Ubuntu: the copy taken at install, else a plain one serving the welcome page, over HTTPS too if the
+# DwarvenDash one was), or is removed (conf.d layouts).
 # A config that is not ours is left alone, and if it still mentions DwarvenDash its nginx files are kept too, so
 # nginx is never left pointing at something missing.
 uninstall_nginx_config() {
@@ -881,8 +984,13 @@ uninstall_nginx_config() {
         CERT=$(get_ssl_cert_path "${NGINX_TARGET}")
         KEY=$(get_ssl_key_path "${NGINX_TARGET}")
         if [ "${NGINX_LAYOUT}" = "sites" ]; then
-            log "Putting the default nginx site back${CERT:+, over HTTPS with the same certificate}"
-            write_default_site "${NGINX_TARGET}" "${CERT}" "${KEY}"
+            if [ -s "${STATE_DIR}/original-default" ]; then
+                log "Putting back the nginx default site that was here before DwarvenDash"
+                cp -p "${STATE_DIR}/original-default" "${NGINX_TARGET}"
+            else
+                log "No copy of the original default site was kept, writing a plain one${CERT:+ (over HTTPS with the same certificate)}"
+                write_default_site "${NGINX_TARGET}" "${CERT}" "${KEY}"
+            fi
             restore_welcome_page
         else
             log "Removing ${NGINX_TARGET}"
@@ -924,8 +1032,9 @@ run_uninstall() {
     uninstall_empty_group
     uninstall_cleanup
     uninstall_services
-    uninstall_files
+    uninstall_selinux
     uninstall_nginx_config
+    uninstall_files
     uninstall_account
     echo ""
     echo "DwarvenDash is uninstalled. Left in place: each person's ~/.config/dwarvendash, any nginx.conf include line"
@@ -997,6 +1106,10 @@ usage() {
     echo "                      (no sites-available/, as on Slackware), add that line to its"
     echo "                      http block without asking. A backup is made, and put back if"
     echo "                      nginx then rejects the file."
+    echo "  --allow-selinux     with 'install': on an enforcing SELinux system (Fedora, RHEL), turn on"
+    echo "                      ${SELINUX_BOOL} without asking, so nginx can reach DwarvenDash."
+    echo "                      Without it a terminal is asked; with no terminal nothing is changed."
+    echo "                      Uninstall turns it back off only if the installer turned it on."
     echo "  --domain  your real domain, for a proper vhost and SSL detection,"
     echo "            only meaningful with 'install'. Not required, without"
     echo "            it nginx still gets configured, just with a catch-all"
@@ -1058,7 +1171,7 @@ case "${1:-}" in
         # No command given: default to install, same as always, existing
         # muscle memory (`sudo sh install.sh`) keeps working unchanged.
         ;;
-    --domain|--install-deps|--edit-nginx-conf)
+    --domain|--install-deps|--edit-nginx-conf|--allow-selinux)
         # Old-style invocation, --domain with no leading "install", still
         # supported rather than breaking anyone's existing script/habit.
         ;;
@@ -1076,6 +1189,7 @@ while [ $# -gt 0 ]; do
         --domain) DOMAIN="${2:-}"; shift 2 ;;
         --install-deps) INSTALL_DEPS=1; shift ;;
         --edit-nginx-conf) EDIT_NGINX_CONF=1; shift ;;
+        --allow-selinux) ALLOW_SELINUX=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Unknown argument: $1" >&2; usage; stop 1 ;;
     esac
@@ -1099,4 +1213,5 @@ else
 fi
 
 install_nginx_config
+allow_selinux_proxy
 print_summary

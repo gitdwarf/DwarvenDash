@@ -22,6 +22,7 @@ Options, all optional:
 - `--domain <name>`: a real virtual host for that name. Without it nginx still gets configured as a catch-all, reachable by IP or hostname. SSL detection runs either way.
 - `--install-deps`: install `python-pam` and `six` with pip without asking.
 - `--edit-nginx-conf`: add the missing `include /etc/nginx/conf.d/*.conf;` line without asking (see below).
+- `--allow-selinux`: on an enforcing SELinux system (Fedora, RHEL, Rocky, Alma), turn on the one setting nginx needs, without asking (see SELinux below).
 
 `sudo sh install.sh --help` lists every command. The installer also has `register`, `unregister`, `probe`, `provision`, `cleanup` and `version`, which are for apps and are covered in [APPS.md](APPS.md).
 
@@ -37,12 +38,20 @@ Debian and Ubuntu keep sites in `/etc/nginx/sites-available/default`. Systems wi
 
 What it does with a config already there:
 
-- Empty, or identical to the stock Debian and Ubuntu default (whitespace aside): replaced.
+- Empty, or identical to the stock Debian and Ubuntu default (whitespace aside): replaced. A copy of what was there is kept in `/etc/dwarvendash/original-default` first (once; a re-run never replaces it), for uninstall to put back.
 - Identical to what this version would write: written again as is.
 - Anything else (edited by you, or an older DwarvenDash layout, or a different `--domain`): it stops and asks. Overwrite (backed up first), install alongside as a separate file (`sites-available` systems only), or cancel and do it by hand. With no terminal it never overwrites: it installs alongside on a `sites-available` system and cancels on a `conf.d` one.
 - An alongside file is not enabled, checked or reloaded. The installer prints the three steps to do that.
 
-On a `conf.d` system the file only counts if `nginx.conf` loads that directory. Slackware's does not (it has a server block of its own and no `include`), so the installer checks for an `include /etc/nginx/conf.d/*.conf;` line inside the `http` block and, if it is missing, asks to add it (`--edit-nginx-conf` says yes in advance). It backs `nginx.conf` up first and puts it back exactly if `nginx -t` then fails. With no terminal and no flag it leaves the file alone and prints the line to add. Nothing else in `nginx.conf` is edited. App registration needs that include too (it writes `conf.d/dwarvendash-maps.conf`). Slackware's own server block stays and still answers requests DwarvenDash does not claim: remove it if you want only DwarvenDash. If nginx is not running the reload cannot work: start it (`/etc/rc.d/rc.nginx start` on Slackware).
+On a `conf.d` system the file only counts if `nginx.conf` loads that directory. Slackware's does not (it has a server block of its own and no `include`), so the installer checks for an `include /etc/nginx/conf.d/*.conf;` line inside the `http` block and, if it is missing, asks to add it (`--edit-nginx-conf` says yes in advance). It backs `nginx.conf` up first and puts it back exactly if `nginx -t` then fails. With no terminal and no flag it leaves the file alone and prints the line to add. Nothing else in `nginx.conf` is edited. App registration needs that include too (it writes `conf.d/dwarvendash-maps.conf`). Slackware's own server block stays and still answers requests DwarvenDash does not claim: remove it if you want only DwarvenDash. If nginx is not running (Fedora and RHEL leave it stopped after installing it) the reload cannot work, so the installer restarts it instead (`systemctl restart nginx`, `service nginx restart` or `rc.nginx restart`, whichever the system has) and says so. On systemd it also tells you when nginx is not enabled at boot (`sudo systemctl enable nginx`), because after a reboot the dashboard would be gone. Uninstall only reloads; it never starts a stopped nginx.
+
+### SELinux (Fedora, RHEL, Rocky, Alma)
+
+With SELinux enforcing (check: `getenforce`), nginx is not allowed to connect to DwarvenDash's local ports. Every page is then a `500 Internal Server Error`, and `/var/log/nginx/error.log` shows `connect() to 127.0.0.1:8091 failed (13: Permission denied)`: nginx asks the sign-in helper first on every request, and that connection is refused.
+
+The installer checks for this. When SELinux is enforcing and `httpd_can_network_connect` is off, it explains and asks `Turn on httpd_can_network_connect now (system-wide, kept across reboots)? [Y/n]`, then runs `setsebool -P httpd_can_network_connect on`. `--allow-selinux` says yes in advance. With no terminal and no flag it changes nothing and prints the command. It touches nothing when SELinux is absent, permissive or disabled (Debian, Ubuntu, Slackware, Arch), or when the setting is already on.
+
+This is a system-wide setting: it lets nginx connect to any local port, not only DwarvenDash's. The apps feature needs it anyway, since each app instance gets a port in the dynamic range (49152 to 65535). If you would rather not, label the two fixed ports instead (`semanage port -a -t http_port_t -p tcp 8090`, and 8091) and skip the apps. Uninstall turns the setting off again only when the installer was the one that turned it on.
 
 ### Running it again
 
@@ -60,9 +69,10 @@ With no terminal and no `--yes` it prints the plan and changes nothing (exit 2).
 1. Takes every account out of the `dwarvendash` group. Someone whose primary group it is cannot be taken out this way and is reported.
 2. Runs cleanup. Because nobody is in the group now, it removes every user's app instances, routing, ACLs and launcher buttons, the same way the dashboard's remove button does.
 3. Stops and removes both services (systemd units, or the rc scripts and their `rc.local` lines and pidfiles).
-4. Removes `/opt/dwarvendash`, `/etc/dwarvendash` (app policies and port maps), `/etc/pam.d/dwarvendash` and the two log files.
-5. Puts nginx back. A site config DwarvenDash wrote becomes the default site that serves the welcome page on Debian and Ubuntu (`sites-available/default`), over HTTPS as well, with the same certificate, if the DwarvenDash one was, or is removed on a `conf.d` system. The stock welcome page is written back if the web root has no index page. Every nginx file named `dwarvendash*` (the gate file, `dwarvendash-apps/`, `dwarvendash-ports/`, the maps, an alongside config and its `sites-enabled` link) is removed, and nginx is checked and reloaded. No copy of the DwarvenDash config is kept. A config you edited that still mentions DwarvenDash is left alone, and so are those files, so nginx is never left pointing at something missing.
-6. Deletes the `dwarvendash-svc` account and the `dwarvendash` group.
+4. Turns `httpd_can_network_connect` off again, only if the installer turned it on (SELinux systems).
+5. Puts nginx back. On Debian and Ubuntu (`sites-available/default`) the default site is the copy the installer took of the original before it replaced it, put back exactly. If there is no such copy (nothing was there, or it was deleted since), a plain default site that serves the welcome page is written instead, over HTTPS as well, with the same certificate, if the DwarvenDash one was. A `conf.d` system just has the DwarvenDash file removed, and its own default in `nginx.conf` is untouched. The stock welcome page is written back if the web root has no index page. Every nginx file named `dwarvendash*` (the gate file, `dwarvendash-apps/`, `dwarvendash-ports/`, the maps, an alongside config and its `sites-enabled` link) is removed, and nginx is checked and reloaded. No copy of the DwarvenDash config is kept. A config you edited that still mentions DwarvenDash is left alone, and so are those files, so nginx is never left pointing at something missing.
+6. Removes `/opt/dwarvendash`, `/etc/dwarvendash` (app policies and port maps, and the installer's own notes: the saved original default site and the SELinux marker), `/etc/pam.d/dwarvendash` and the two log files.
+7. Deletes the `dwarvendash-svc` account and the `dwarvendash` group.
 
 Never touched: home directories, each person's `~/.config/dwarvendash` (delete it by hand if you want it gone), the `include` line the installer may have added to `nginx.conf`, and fail2ban files you copied in.
 

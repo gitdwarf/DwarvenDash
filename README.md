@@ -25,6 +25,59 @@ Install it, add people to a group, and each of them gets a dashboard of their ow
 
 All editing happens behind the **Modify** button at the top right of the title bar, beside **Log out**.
 
+## Screenshots
+
+Panels are freely mixed: any view for any panel, in any theme. A few examples (the names and numbers are from a test machine).
+
+**Strip charts, the default view.** Strip charts for CPU, memory and network, with disk usage as bars.
+<img width="1300" height="916" alt="01-strip-default" src="https://github.com/user-attachments/assets/e5d00d46-697f-4b0d-8f34-c65e2526267b" />
+
+**Gauges.** A small gauge per core, with GPU and temperatures.
+<img width="1300" height="916" alt="02-gauges" src="https://github.com/user-attachments/assets/586f77d1-0b3f-4c8e-96e2-ddbfd584e03c" />
+
+**Segmented LED rings.** Rings for each core, the GPU, load and CPU frequency.
+<img width="1300" height="1562" alt="03-rings" src="https://github.com/user-attachments/assets/3091ce48-fba9-4830-940a-acf1f7bb57b0" />
+
+**Stepped bars.** Signal-style stepped bars per core and for the GPU.
+<img width="1300" height="916" alt="04-steps" src="https://github.com/user-attachments/assets/5dd8b3a1-6fcd-4c52-9ecc-5489191a4c8e" />
+
+**Flip clock.** Flip board in its flip clock (numbers) form.
+<img width="1300" height="916" alt="05-flip-numbers" src="https://github.com/user-attachments/assets/d8904837-6993-4e05-95c5-05284d0dd96a" />
+
+**Split-flap board.** Flip board in its airport split-flap (numbers and letters) form.
+<img width="1300" height="916" alt="06-flip-letters" src="https://github.com/user-attachments/assets/02e3a6e5-e594-4d29-8e67-b3342e84995e" />
+
+**Dot matrix, LCD.** Square-pixel LCD dot matrix.
+<img width="1300" height="916" alt="07-dots-lcd" src="https://github.com/user-attachments/assets/bf74358b-e279-46dd-86cd-7c3ec43aadd3" />
+
+**Dot matrix, printer paper.** Round-dot printer paper dot matrix, coloured in cyan, yellow and magenta.
+<img width="1300" height="916" alt="08-dots-printer" src="https://github.com/user-attachments/assets/c2b0db78-d57e-40b4-a106-b9197b57e1fe" />
+
+**Dot matrix, no colour.** The LCD dot matrix with Colours turned off.
+<img width="1300" height="916" alt="09-dots-mono" src="https://github.com/user-attachments/assets/a0e9d954-a416-41b7-9098-fafdc191dbc1" />
+
+**Big numbers.** The big number view for cores, temperatures and fans.
+<img width="1300" height="916" alt="10-numbers" src="https://github.com/user-attachments/assets/37350048-9cde-46ed-a704-fc095585cbc8" />
+
+**Hardware panels.** Temperatures, fans, GPU and cores as bars, with the host panel.
+<img width="1300" height="916" alt="11-bars-hardware" src="https://github.com/user-attachments/assets/a2b04ef9-1235-4c36-89c5-841ae2947c52" />
+
+**Forge theme, mixed views.** Different views side by side in the Forge theme.
+<img width="1300" height="916" alt="12-forge-mixed" src="https://github.com/user-attachments/assets/510f682d-5a52-43b2-b6e3-17e6292e7d74" />
+
+**Chalk theme, mixed views.** The same idea in the light Chalk theme.
+<img width="1300" height="916" alt="13-chalk-mixed" src="https://github.com/user-attachments/assets/c0aa1c82-3479-46e0-afb5-2d8dd88e45ff" />
+
+**Dusk theme, mixed views.** Strip, ring, number, gauge and bars in the Dusk theme.
+<img width="1300" height="916" alt="14-dusk-mixed" src="https://github.com/user-attachments/assets/18d2b4b3-7790-4c57-b36a-fdeca5cd6aa6" />
+
+**Column layout.** Sections set in columns, in the Moss theme.
+<img width="1300" height="916" alt="15-columns" src="https://github.com/user-attachments/assets/bfad3e73-b9b8-44ac-8ba4-9e420c21cb82" />
+
+**Phone width.** The same dashboard on a narrow screen.
+
+<img width="420" height="1243" alt="16-phone" src="https://github.com/user-attachments/assets/13cb8bfc-c78b-47d6-9094-02a2320bc471" />
+
 ## Features
 
 - **Eight views per panel** -- strip chart, bars, a multi-needle gauge, a segmented LED ring, signal-style stepped bars, a flip board (a flip clock for numbers, or an airport split-flap board for numbers and letters), a dot matrix display (square-pixel LCD or round-dot printer paper), or a big number. Colours on the flip board and the dot matrix are the printer's cyan, yellow and magenta
@@ -133,7 +186,7 @@ dwarvendash/
     config.json                The default config, copied to each user on their first login
     stats.py                   /proc readers, no psutil
     hostinfo.py                Host facts and sensors from /proc and /sys, each optional
-    gpu.py                     NVIDIA (nvidia-smi) and AMD (sysfs) GPU load and memory, optional
+    gpu.py                     NVIDIA (nvidia-smi), AMD and Intel (sysfs) GPU load, memory, optional
     authcheck.py               Root-run PAM login helper
     identity.py                Proves who is calling, by credentials
     userconfig.py              Per-user config storage
@@ -165,6 +218,7 @@ dwarvendash/
   pam.d/                       PAM service
   tools/                       dwarven-provision.py (provisioning CLI), nginx-include.py, sensor-probe.sh
   docs/                        INSTALL (admins), USING (users), THEMES, APPS, ARCHITECTURE, DEVELOPMENT, build log
+    screenshots/               The images the README shows (kept in the GitHub repository only, not in the release package)
   CHANGELOG.md
   LICENSE
 ```
@@ -173,12 +227,18 @@ More on how the pieces fit, and why, is in [docs/ARCHITECTURE.md](docs/ARCHITECT
 
 ## Tests
 
-The tests are not part of this source archive, since most people never need them. They come as a separate download, `dwarvendash-tests-VERSION.zip`. Unpack it from the directory that holds the source folder, so that it adds a `tests/` directory to the source, then:
+The tests are not part of this repository, since most people never need them. They live in their own repository, [DwarvenDash-TestSuite](https://github.com/gitdwarf/DwarvenDash-TestSuite). Clone it into the source folder as `tests/`, so that it sits next to `app/`:
+
+```
+git clone https://github.com/gitdwarf/DwarvenDash-TestSuite.git tests
+```
+
+Then:
 
     sudo python3 tests/run.py            # everything
     sudo python3 tests/run.py layout     # one module
 
-`tests/README.md` inside the archive lists what each module covers and what it needs (root, because it creates and removes a temporary `ddtest` account, plus Python Playwright and a browser, Chromium by default, Firefox with `DD_BROWSER=firefox`). None of it is needed to install or use the dashboard.
+`tests/README.md` inside it lists what each module covers and what it needs (root, because it creates and removes a temporary `ddtest` account, plus Python Playwright and a browser, Chromium by default, Firefox with `DD_BROWSER=firefox`). None of it is needed to install or use the dashboard.
 
 ## Part of DwarvenSuite
 

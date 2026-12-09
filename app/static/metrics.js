@@ -359,9 +359,10 @@ const METRICS = {
     // total) are for the memory part.
     parts: [["load", "Load"], ["mem", "Memory"], ["temp", "Temp"]],
     available: (snap) => gpuList(snap, "util_percent").length + gpuList(snap, "mem_total_bytes").length + gpuList(snap, "temp_c").length > 0,
+    partAvailable: (snap, part) => gpuList(snap, { load: "util_percent", mem: "mem_total_bytes", temp: "temp_c" }[part]).length > 0,
     series: (snap, { cfg }) => {
       const cards = Array.isArray(snap.gpu) ? snap.gpu : [];
-      const parts = shownParts(cfg, "gpu");
+      const parts = visibleParts(cfg, "gpu", snap);
       const out = [];
       cards.forEach((g) => {
         // One card is simply "load", "mem", "temp"; several are told apart by their number.
@@ -439,6 +440,21 @@ function shownParts(cfg, id) {
   const all = (METRICS[id || cfg.id].parts || []).map((p) => p[0]);
   const chosen = all.filter((p) => Array.isArray(cfg && cfg.parts) && cfg.parts.includes(p));
   return chosen.length ? chosen : all;
+}
+
+// Whether the machine can report a part at all (an Intel GPU has no memory or temperature of its own). Metrics
+// that cannot tell leave partAvailable out and every part counts. No snapshot yet counts as available.
+function partIsAvailable(metric, snap, part) {
+  return !metric.partAvailable || !snap || metric.partAvailable(snap, part);
+}
+
+// The parts the panel actually shows: the chosen ones that exist here, or, when none of those exist, every part
+// that does (a saved choice of "memory only" must not leave an Intel GPU's panel empty).
+function visibleParts(cfg, id, snap) {
+  const metric = METRICS[id || cfg.id];
+  const exists = (p) => partIsAvailable(metric, snap, p);
+  const shown = shownParts(cfg, id).filter(exists);
+  return shown.length ? shown : metric.parts.map((p) => p[0]).filter(exists);
 }
 
 const DEFAULT_PANEL_IDS = ["cpu-composite", "mem", "net", "disk"];

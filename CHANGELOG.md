@@ -4,12 +4,46 @@ Format follows [Keep a Changelog](https://keepachangelog.com/), versions follow
 [Semantic Versioning](https://semver.org/). The detailed build log is in
 [docs/development-log.md](docs/development-log.md).
 
+## [1.1.1] - 2026-11-27
+
+### Fixed
+- The Intel GPU load printed as a long fraction (0.5980267573712%). It is rounded to one decimal at the source, like every other percentage.
+- The GPU panel's Memory and Temp switches looked on for a card that cannot report them (an Intel GPU). A part the machine does not report is now dimmed, not lit and not clickable, and Load stays as the one thing on. A saved choice of only Memory or Temp on such a card falls back to showing what exists instead of an empty panel.
+
+## [1.1.0] - 2026-11-26
+
+### Added
+- Intel graphics in the GPU panel (the `i915` driver). Load is the share of time since the last reading that the GPU was out of its RC6 sleep state, from `rc6_residency_ms`, which needs no privileges and nothing installed. It is how busy the GPU keeps itself, not engine utilisation (the kernel's performance counters give that and need a privilege the service does not have). Intel cards show load only: an integrated GPU has no memory or sensor of its own. The `xe` driver is not read yet. Measured on an Alder Lake-N laptop: about 2% idle, about 26% with full-screen video and a window being dragged.
+
+## [1.0.4] - 2026-11-26
+
+### Fixed
+- Fedora and RHEL leave nginx stopped after installing it, so the installer's reload failed and left you to start it. It now starts nginx (`systemctl restart nginx`, `service nginx restart`, or `rc.nginx restart`) when the reload fails, says so, and, on systemd, tells you that it is not enabled at boot (`systemctl enable nginx`) when that is the case. Uninstall never starts a stopped nginx.
+
+## [1.0.3] - 2026-11-26
+
+### Fixed
+- When the installer could not reload nginx it told you to reload it, which cannot work on an nginx that is not running. It now says that is the likely reason and prints how to start it (`systemctl enable --now nginx`), not only how to reload. Superseded by 1.0.4, which starts nginx itself.
+
+## [1.0.2] - 2026-11-26
+
+### Fixed
+- Fedora, RHEL, Rocky and Alma: every page was a `500 Internal Server Error`. With SELinux enforcing, nginx may not connect to DwarvenDash's local ports, so its sign-in check to `127.0.0.1:8091` failed with `Permission denied`. The installer now detects an enforcing SELinux with `httpd_can_network_connect` off, explains, and turns it on (`setsebool -P`) after asking, or without asking with the new `--allow-selinux`. With no terminal it changes nothing and prints the command. Uninstall turns it off again only when the installer turned it on.
+
+### Changed
+- Uninstall puts back the nginx default site that was there before DwarvenDash, exactly, on Debian and Ubuntu. The installer keeps a copy of the original in `/etc/dwarvendash/original-default` (once, never replaced by a re-run, never our own file). When there is no copy, uninstall writes the plain default site as before. Uninstall now removes the nginx pieces before `/etc/dwarvendash`, which holds that copy.
+
+## [1.0.1] - 2026-11-01
+
+### Docs
+- The tests live in their own repository, [DwarvenDash-TestSuite](https://github.com/gitdwarf/DwarvenDash-TestSuite), cloned into the source folder as `tests/`. The README, `docs/DEVELOPMENT.md` and `docs/ARCHITECTURE.md` say so; they described a separate zip download, which was never published.
+
 ## [1.0.0] - 2026-11-01
 
 First public release. Functionally complete.
 
 ### Tests
-- The test suite is a separate download, `dwarvendash-tests-1.0.0.zip`, unpacked into the source directory, the way DwarvenView does it. The main archive no longer carries `tests/`.
+- The test suite is its own repository, DwarvenDash-TestSuite, cloned into the source directory as `tests/`, the way DwarvenView does it. The main repository does not carry `tests/`.
 
 ### Licence
 - GPL-2.0-or-later, with the LICENSE file.

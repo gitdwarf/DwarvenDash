@@ -482,6 +482,11 @@ canvas {
   cursor: default;
 }
 
+/* A part this machine cannot report (Memory and Temp on an Intel GPU): shown, but plainly not in use. */
+.panel-part.unavailable {
+  opacity: 0.45;
+}
+
 /* Gauges and numbers scale with the panel but keep their shape. */
 .gauge-view {
   text-align: center;

@@ -81,14 +81,16 @@ function buildPanelControls(cfg) {
 
   if (metric.parts) {
     const chosen = shownParts(cfg);
+    const visible = visibleParts(cfg, cfg.id, latestSnap);
     for (const [part, text] of metric.parts) {
-      const on = chosen.includes(part);
+      const exists = partIsAvailable(metric, latestSnap, part);
+      const on = exists && visible.includes(part);
       const button = document.createElement("button");
-      button.className = `panel-part panel-part-${part}` + (on ? " on" : "");
+      button.className = `panel-part panel-part-${part}` + (on ? " on" : "") + (exists ? "" : " unavailable");
       button.textContent = text;
-      button.title = `${on ? "Hide" : "Show"} ${text.toLowerCase()} in ${metric.label}`;
-      // The last one on stays on: a panel needs something to show.
-      button.disabled = on && chosen.length === 1;
+      button.title = exists ? `${on ? "Hide" : "Show"} ${text.toLowerCase()} in ${metric.label}` : `${text} is not reported by this machine's ${metric.label}`;
+      // The last one on stays on: a panel needs something to show. One that does not exist here cannot be switched.
+      button.disabled = !exists || (on && visible.length === 1);
       button.onclick = () => changePanel(cfg.id, { parts: on ? chosen.filter((p) => p !== part) : metric.parts.map((p) => p[0]).filter((p) => p === part || chosen.includes(p)) });
       box.appendChild(button);
     }

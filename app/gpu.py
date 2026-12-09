@@ -1,6 +1,6 @@
 """
 DwarvenDash GPU module.
-Pure stdlib. One job: read NVIDIA GPUs through nvidia-smi.
+Pure stdlib. One job: read the machine's GPUs: NVIDIA through nvidia-smi, AMD and Intel from sysfs.
 
 NVIDIA's proprietary driver publishes no hwmon sensors and no sysfs load
 counters, so its own tool is the one source of a GPU's load, memory and
@@ -13,7 +13,12 @@ works exactly as before and is simply not offered the GPU panels.
 AMD cards are read from the amdgpu driver's own sysfs files (gpu_busy_percent
 and the vram counters, a documented kernel interface, and the temperature from
 the card's own hwmon chip, which the TEMPS panel leaves out so it is shown once).
-Intel has no equivalent plain file for load, so it is not read.
+Intel graphics with the i915 driver have no plain file for engine load (that is the kernel's performance
+counters, which a plain service may not read). What they do publish is how long the GPU has slept in its RC6
+low-power state (rc6_residency_ms, a counter in milliseconds that anyone may read). The share of time it was
+NOT asleep since the last look is the "load" shown for Intel: a real measure of how busy the GPU keeps itself,
+but not engine utilisation (a light load can keep it awake). An integrated GPU has no VRAM and no sensor of its
+own, so Intel gives load only. The xe driver keeps the same counter elsewhere and is not read yet.
 
 The command is nvidia-smi from the service's PATH, or the file named by
 DWARVENDASH_NVIDIA_SMI (an install with it somewhere unusual, and the tests).
@@ -35,9 +40,18 @@ RETRY_SECONDS = 30.0
 MAX_GPUS = 16
 MIB = 1024 * 1024
 PLAUSIBLE_CELSIUS = (0.0, 150.0)
+INTEL_VENDOR = "0x8086"
+# Where i915 puts the RC6 counter: on the card, or per GPU tile on newer parts.
+RC6_FILES = (("power", "rc6_residency_ms"), ("gt", "gt0", "rc6_residency_ms"))
+# A counter is a total, so a load needs two looks. The first sight of a card waits this long for the second
+# (once, ever); after that a look closer than MIN_SECONDS to the last one repeats the last answer.
+SEED_SECONDS = 0.25
+MIN_SECONDS = 0.2
 
 _lock = threading.Lock()
 _cache = {"at": 0.0, "value": None, "ok": True}
+_idle_lock = threading.Lock()
+_idle = {}  # RC6 file -> {"ms": counter at the last look, "at": clock at the last look, "percent": last answer}
 
 
 def _read(path):
@@ -167,9 +181,66 @@ def amd(root="/"):
     return found[:MAX_GPUS]
 
 
+def _rc6_file(card):
+    """The card's RC6 residency counter, or None when this driver does not publish one."""
+    for parts in RC6_FILES:
+        path = os.path.join(card, *parts)
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def _awake_percent(path, clock, wait):
+    """
+    The share of time since the last look that the GPU was out of its RC6 sleep, 0 to 100, from the counter in
+    `path`. None until there is something to report. `clock` and `wait` are the time sources, so a test can
+    drive them.
+    """
+    with _idle_lock:
+        ms = _number(_read(path))
+        if ms is None:
+            return None
+        entry = _idle.get(path)
+        if entry is None:
+            entry = _idle[path] = {"ms": ms, "at": clock(), "percent": None}
+            wait(SEED_SECONDS)
+            ms = _number(_read(path))
+            if ms is None:
+                return None
+        now = clock()
+        elapsed = now - entry["at"]
+        if elapsed < MIN_SECONDS:
+            return entry["percent"]
+        slept = ms - entry["ms"]
+        entry.update(ms=ms, at=now)
+        if slept < 0:  # the counter restarted (a resume, a driver reload): wait for the next look
+            return entry["percent"]
+        entry["percent"] = round(min(100.0, max(0.0, 100.0 * (1 - slept / (elapsed * 1000)))), 1)
+        return entry["percent"]
+
+
+def intel(root="/", clock=time.monotonic, wait=time.sleep):
+    """
+    Intel cards from the i915 driver: load from how long the GPU stayed out of RC6 sleep, in the same shape as
+    nvidia(). Memory and temperature are None (an integrated GPU has neither of its own). Only a card whose
+    vendor is Intel (0x8086) that publishes the counter is returned; connector entries are not cards.
+    """
+    found = []
+    for card in sorted(glob.glob(os.path.join(root, "sys", "class", "drm", "card[0-9]*"))):
+        if "-" in os.path.basename(card) or _read(os.path.join(card, "device", "vendor")) != INTEL_VENDOR:
+            continue
+        path = _rc6_file(card)
+        util = None if path is None else _awake_percent(path, clock, wait)
+        if util is None:
+            continue
+        found.append({"index": 0, "name": "Intel Graphics", "util_percent": util,
+                      "mem_used_bytes": None, "mem_total_bytes": None, "temp_c": None})
+    return found[:MAX_GPUS]
+
+
 def readings(root="/"):
-    """Every GPU the machine can report, NVIDIA then AMD, numbered from 0 in that order."""
-    found = [dict(card) for card in (nvidia() + amd(root))[:MAX_GPUS]]
+    """Every GPU the machine can report, NVIDIA then AMD then Intel, numbered from 0 in that order."""
+    found = [dict(card) for card in (nvidia() + amd(root) + intel(root))[:MAX_GPUS]]
     for i, card in enumerate(found):
         card["index"] = i
     return found
@@ -179,3 +250,5 @@ def forget():
     """Drop the kept reading, for tests that change what the tool says."""
     with _lock:
         _cache.update(at=0.0, value=None, ok=True)
+    with _idle_lock:
+        _idle.clear()
